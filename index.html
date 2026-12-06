@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can You Beat Stu Money?</title>
+<meta property="og:title" content="Can You Beat Stu Money?">
+<meta property="og:description" content="5 shots. One goalie in a duck shirt. Challenge your friends.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arena energy, quick and playful
+   IDEA: a rink-side scoreboard that turns into your locker-room lobby
+   PICTURE: the live rink with Stu in net; the lobby reads like a scoreboard
+   COLOUR+TYPE: Israel blue, ice white, goal-light red; Barlow Condensed + Barlow
+   LAYOUT: one phone-width column; scoreboard strip, then lobby cards or the rink */
+:root{color-scheme:light dark;--bg:light-dark(#e9f1f8,#08122b);--ink:light-dark(#0b1a3a,#eef4ff);--blue:#0038b8;--red:#e0262b;--panel:light-dark(#ffffff,#101d40);--mute:light-dark(#53627f,#a3b3d6);--line:light-dark(#d5deeb,#26365f);--soft:light-dark(#f2f6fb,#0c1838)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wrap{max-width:480px;margin:0 auto;padding:14px 12px 32px}
+.board{background:var(--blue);color:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between}
+body[data-view=game] .board{border-radius:16px 16px 0 0}
+body[data-view=game] .demo{display:none}
+.board h1{font:800 clamp(24px,6.4vw,30px)/1 'Barlow Condensed',sans-serif;margin:0}
+.board small{display:block;font-size:14px;opacity:.85;margin-top:2px}
+.dots{display:flex;gap:6px;flex:none}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:grid;place-items:center;font:800 13px/1 Barlow,sans-serif;color:#fff}
+.dot.g{background:#fff;color:var(--blue);border-color:#fff}
+.dot.m{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.65)}
+.dot.now{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.card{background:var(--panel);border-radius:16px;padding:18px;margin-top:12px;box-shadow:0 10px 30px -22px rgba(0,30,90,.6)}
+.card h2{font:800 32px/1.05 'Barlow Condensed',sans-serif;margin:0 0 6px;text-wrap:balance}
+.card h3{font:800 22px/1.1 'Barlow Condensed',sans-serif;margin:0 0 10px}
+.card p{margin:0 0 12px;color:var(--mute)}
+label{display:block;font-weight:700;font-size:15px;margin-bottom:10px}
+input{display:block;font:16px Barlow,sans-serif;width:100%;padding:12px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);margin-top:4px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;border:0;border-radius:12px;font:700 18px Barlow,sans-serif;cursor:pointer;text-decoration:none;margin-top:8px;background:var(--blue);color:#fff}
+.btn.wa{background:#25d366;color:#05301a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.55;cursor:default}
+.sm{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;font:700 16px Barlow,sans-serif;cursor:pointer;flex:none}
+.sm.ghost{background:transparent;color:var(--mute);border:2px solid var(--line)}
+.link{background:none;border:0;color:var(--mute);font:600 15px Barlow,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+.btn:focus-visible,.sm:focus-visible,.link:focus-visible,input:focus-visible,.pl:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.err{color:var(--red)!important;font-weight:600;min-height:1.5em;margin:0 0 4px!important}
+.fine{font-size:14px;margin:12px 0 0!important}
+.demo{background:light-dark(#fff4d6,#3a2d06);color:light-dark(#6b4e00,#ffd97a);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:12px}
+</style>
+<div class="wrap">
+<header class="board"><div><h1>Can You Beat Stu Money?</h1><small id="who">5 shots. One goalie in a duck shirt.</small></div><div class="dots" id="dots" hidden></div></header>
+<div class="demo" id="demo" hidden>Demo mode: players and scores are saved on this device only. Connect the database to go live.</div>
+
+<main class="card" id="auth" hidden>
+  <h2>Step up to Stu</h2>
+  <p id="authMsg">Type your name and a 4-digit PIN. The first time, that creates your player. Next time, the same name and PIN sign you back in.</p>
+  <form id="af" novalidate>
+    <label for="an">Name<input id="an" maxlength="16" autocomplete="username" required></label>
+    <label for="ap">4-digit PIN<input id="ap" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" required></label>
+    <p class="err" id="ae" role="alert"></p>
+    <button class="btn" id="ab">Let's go</button>
+  </form>
+  <p class="fine">Remember your PIN. It's the only thing stopping someone else playing as you.</p>
+</main>
+
+<style>
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 8px}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 6px;text-align:center}
+.stats b{display:block;font:800 30px/1 'Barlow Condensed',sans-serif}
+.stats span{font-size:13px;color:var(--mute)}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item>div:not(.res){flex:1}
+.item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item span{font-size:14px;color:var(--mute)}
+.res{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:800 18px 'Barlow Condensed',sans-serif;flex:none;background:var(--soft);color:var(--mute)}
+.res.W{background:var(--blue);color:#fff}.res.L{background:var(--red);color:#fff}
+.lb{width:100%;border-collapse:collapse;font-size:15px}
+.lb th{font-size:13px;color:var(--mute);font-weight:600;text-align:right;padding:4px 6px}
+.lb td{padding:9px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.lb th:nth-child(2),.lb td:nth-child(2){text-align:left;white-space:normal;width:100%}
+.lb tr.me td{font-weight:800;color:var(--blue)}
+:root[data-theme=dark] .lb tr.me td{color:#8fb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lb tr.me td{color:#8fb0ff}}
+.empty{color:var(--mute);margin:0}
+.pl{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:700 17px Barlow,sans-serif;cursor:pointer;text-align:left}
+.pl span{font-weight:400;font-size:14px;color:var(--mute);flex:none}
+</style>
+<main id="lobby" hidden></main>
+
+<style>
+.rink{position:relative;border-radius:0 0 16px 16px;overflow:hidden;box-shadow:0 18px 40px -20px rgba(0,30,90,.55)}
+canvas{display:block;width:100%;aspect-ratio:2/3;touch-action:none;background:#f4f9fd;user-select:none;-webkit-user-select:none}
+.panel{position:absolute;inset:auto 12px 12px;background:var(--panel);color:var(--ink);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(0,20,60,.3);max-height:calc(100% - 24px);overflow:auto}
+.panel h2{font:800 32px/1.05 'Barlow Condensed',sans-serif;margin:0 0 6px;text-wrap:balance}
+.panel p{margin:0 0 10px;color:var(--mute)}
+.vs{display:grid;gap:8px;margin:8px 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:10px;align-items:center;font-weight:700}
+.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{font:800 26px/1 'Barlow Condensed',sans-serif;text-align:right}
+.row.win b{color:var(--red)}
+.dots.lt .dot{border-color:var(--line);color:var(--mute)}
+.dots.lt .dot.g{background:var(--blue);border-color:var(--blue);color:#fff}
+.note{font-size:14px;color:var(--mute);text-align:center;margin:12px 4px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1a3a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:9}
+</style>
+<div id="game" hidden>
+  <div class="rink"><canvas id="cv" aria-label="Hockey rink: swipe up from the puck to shoot"></canvas><section class="panel" id="panel" aria-live="polite" hidden></section></div>
+  <p class="note">Swipe up from the puck to shoot. A longer swipe lifts it higher; a quicker flick gives Stu less time.</p>
+</div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script>
+{
+/* ---------- setup ---------- */
+const CFG=window.STU_CONFIG||{};
+const LIVE=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),panel=$('panel'),dotsEl=$('dots'),whoEl=$('who'),lobbyEl=$('lobby');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mem={};const store={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},del(k){try{localStorage.removeItem(k)}catch(e){delete mem[k]}}};
+const base=()=>CFG.siteUrl||location.href.split('#')[0].split('?')[0];
+const goalsOf=s=>[...(s||'')].filter(c=>c==='1').length,toArr=s=>[...(s||'')].map(c=>c==='1'),bits=a=>a.map(b=>b?1:0).join('');
+const pct=(g,s)=>s?Math.round(g/s*100)+'%':'–',rec=p=>`${p.wins}–${p.losses}${p.ties?'–'+p.ties:''}`;
+const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago'};
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3200)}
+const wa=text=>'https://wa.me/?text='+encodeURIComponent(text);
+
+/* ---------- demo backend (used until config.js has the Supabase keys) ---------- */
+const DEMO=(()=>{
+  const K='cybsm-demo',uid=()=>crypto.randomUUID?crypto.randomUUID():'x'+Math.random().toString(16).slice(2)+Date.now().toString(16);
+  let db;try{db=JSON.parse(store.get(K))}catch(e){}
+  if(!db||!db.players){db={players:[],matches:[]};const mk=(n,w,l,g)=>({id:uid(),name:n,key:n.toLowerCase(),pin:'0000',token:uid(),wins:w,losses:l,ties:0,goals:g,shots:(w+l)*5,streak:w>4?2:0,best_streak:3,last_seen:Date.now()});db.players.push(mk('Stu Money',9,2,38),mk('Itzik',5,4,27),mk('Dana',3,3,16))}
+  const save=()=>store.set(K,JSON.stringify(db)),P=id=>db.players.find(p=>p.id===id),byTok=t=>db.players.find(p=>p.token===t);
+  const pub=p=>({id:p.id,name:p.name,wins:p.wins,losses:p.losses,ties:p.ties,goals:p.goals,shots:p.shots,streak:p.streak,best_streak:p.best_streak});
+  return{
+    enter({p_name,p_pin}){const n=String(p_name||'').trim().replace(/\s+/g,' ');if(n.length<2||n.length>16)return{error:'Name must be 2 to 16 characters'};if(!/^\d{4}$/.test(p_pin||''))return{error:'PIN must be 4 digits'};
+      let p=db.players.find(x=>x.key===n.toLowerCase()),created=false;
+      if(!p){p={id:uid(),name:n,key:n.toLowerCase(),pin:p_pin,token:uid(),wins:0,losses:0,ties:0,goals:0,shots:0,streak:0,best_streak:0,last_seen:Date.now()};db.players.push(p);created=true;
+        const stu=db.players.find(x=>x.key==='stu money');if(stu&&stu!==p)db.matches.push({id:uid(),challenger_id:stu.id,opponent_id:p.id,challenger_shots:'10110',opponent_shots:null,status:'pending',winner_id:null,created_at:new Date().toISOString()})}
+      else if(p.pin!==p_pin)return{error:"That name is taken and the PIN doesn't match"};
+      save();return{token:p.token,id:p.id,name:p.name,created}},
+    lobby({p_token}){const me=byTok(p_token);if(!me)return{error:'signed_out'};me.last_seen=Date.now();save();const M=db.matches;
+      return{me:pub(me),
+        inbox:M.filter(m=>m.status==='pending'&&m.opponent_id===me.id).map(m=>({id:m.id,created_at:m.created_at,from_id:m.challenger_id,from_name:P(m.challenger_id).name,score:goalsOf(m.challenger_shots)})).reverse(),
+        sent:M.filter(m=>m.status==='pending'&&m.challenger_id===me.id).map(m=>({id:m.id,created_at:m.created_at,opponent_id:m.opponent_id,opponent_name:m.opponent_id?P(m.opponent_id).name:null,score:goalsOf(m.challenger_shots)})).reverse(),
+        recent:M.filter(m=>m.status==='done'&&(m.challenger_id===me.id||m.opponent_id===me.id)).sort((a,b)=>b.finished_at.localeCompare(a.finished_at)).slice(0,20).map(m=>({...m,challenger_name:P(m.challenger_id).name,opponent_name:P(m.opponent_id).name})),
+        leaderboard:db.players.filter(p=>p.wins+p.losses+p.ties>0).sort((a,b)=>b.wins-a.wins||b.wins/(b.wins+b.losses+b.ties)-a.wins/(a.wins+a.losses+a.ties)||b.goals-a.goals).slice(0,50).map(pub),
+        players:db.players.filter(p=>p.id!==me.id).sort((a,b)=>b.last_seen-a.last_seen).map(pub)}},
+    challenge({p_token,p_opponent,p_shots}){const me=byTok(p_token);if(!me)return{error:'signed_out'};let opp=null;
+      if(p_opponent){opp=P(p_opponent);if(!opp||opp===me)return{error:'Player not found'};if(db.matches.some(m=>m.challenger_id===me.id&&m.opponent_id===opp.id&&m.status==='pending'))return{error:'You already have a challenge waiting on '+opp.name}}
+      const m={id:uid(),challenger_id:me.id,opponent_id:p_opponent||null,challenger_shots:p_shots,opponent_shots:null,status:'pending',winner_id:null,created_at:new Date().toISOString()};db.matches.push(m);save();return{id:m.id,opponent_name:opp&&opp.name,score:goalsOf(p_shots)}},
+    get_match({p_token,p_id}){const me=byTok(p_token);if(!me)return{error:'signed_out'};const m=db.matches.find(x=>x.id===p_id);if(!m)return{error:"That challenge doesn't exist anymore"};
+      return{id:m.id,status:m.status,challenger_id:m.challenger_id,challenger_name:P(m.challenger_id).name,opponent_id:m.opponent_id,opponent_name:m.opponent_id&&P(m.opponent_id).name,score:goalsOf(m.challenger_shots),winner_id:m.winner_id,challenger_shots:m.status==='done'?m.challenger_shots:null,opponent_shots:m.opponent_shots,mine:m.challenger_id===me.id,playable:m.status==='pending'&&m.challenger_id!==me.id&&(!m.opponent_id||m.opponent_id===me.id)}},
+    play({p_token,p_id,p_shots}){const me=byTok(p_token);if(!me)return{error:'signed_out'};const m=db.matches.find(x=>x.id===p_id);if(!m)return{error:"That challenge doesn't exist anymore"};
+      if(m.status!=='pending')return{error:'Someone already answered this challenge'};if(m.challenger_id===me.id)return{error:"You can't answer your own challenge"};if(m.opponent_id&&m.opponent_id!==me.id)return{error:'This challenge is for someone else'};
+      const a=goalsOf(m.challenger_shots),b=goalsOf(p_shots),w=a>b?m.challenger_id:b>a?me.id:null;Object.assign(m,{opponent_id:me.id,opponent_shots:p_shots,status:'done',winner_id:w,finished_at:new Date().toISOString()});
+      for(const p of[P(m.challenger_id),me]){const won=w===p.id;p.wins+=won?1:0;p.losses+=w&&!won?1:0;p.ties+=w?0:1;p.goals+=p===me?b:a;p.shots+=5;p.streak=won?p.streak+1:0;p.best_streak=Math.max(p.best_streak,p.streak)}
+      save();return{id:m.id,challenger_id:m.challenger_id,challenger_name:P(m.challenger_id).name,challenger_shots:m.challenger_shots,opponent_shots:p_shots,winner_id:w}},
+    cancel({p_token,p_id}){const me=byTok(p_token);if(!me)return{error:'signed_out'};db.matches=db.matches.filter(m=>!(m.id===p_id&&m.challenger_id===me.id&&m.status==='pending'));save();return{ok:true}}
+  }})();
+
+async function rpc(fn,args){
+  let j;
+  if(!LIVE)j=DEMO[fn](args);
+  else{let r;try{r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify(args)})}catch(e){throw new Error('No connection. Check your internet and try again')}
+    j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Server error ('+r.status+')')}
+  if(j&&j.error){if(j.error==='signed_out'){signOut();throw new Error('Please sign in again')}throw new Error(j.error)}
+  return j;
+}
+
+/* ---------- views ---------- */
+let token=store.get('cybsm-token'),L=null,view='',pendingMatch=null,game=null;
+function show(v){view=v;document.body.dataset.view=v;for(const id of['auth','lobby','game'])$(id).hidden=id!==v;dotsEl.hidden=v!=='game';if(v!=='game')window.scrollTo(0,0)}
+function signOut(){token=null;store.del('cybsm-token');L=null;showAuth()}
+function showAuth(msg){show('auth');whoEl.textContent='5 shots. One goalie in a duck shirt.';if(msg)$('authMsg').textContent=msg;$('ae').textContent=''}
+$('af').addEventListener('submit',async e=>{e.preventDefault();const b=$('ab'),er=$('ae');er.textContent='';b.disabled=true;b.textContent='Checking…';
+  try{const r=await rpc('enter',{p_name:$('an').value,p_pin:$('ap').value.trim()});token=r.token;store.set('cybsm-token',token);$('ap').value='';
+    toast(r.created?`Welcome, ${r.name}. Your player is ready.`:`Welcome back, ${r.name}.`);await toLobby()}
+  catch(x){er.textContent=x.message}finally{b.disabled=false;b.textContent="Let's go"}});
+
+async function toLobby(){
+  try{L=await rpc('lobby',{p_token:token})}catch(x){if(token)toast(x.message);return}
+  if(pendingMatch){const id=pendingMatch;pendingMatch=null;return openMatch(id)}
+  renderLobby();
+}
+function renderLobby(picker){
+  show('lobby');const me=L.me;whoEl.textContent=`${me.name} · ${rec(me)}`;
+  if(picker){lobbyEl.innerHTML=`<section class="card"><div class="hero"><div class="top"><h3>Challenge a player</h3><button class="link" id="back">Back</button></div></div>
+    <label for="q" class="sr">Search players</label><input id="q" placeholder="Search players" autocomplete="off"><div id="plist" style="margin-top:8px"></div>
+    <p class="fine">Not here yet? Send an open challenge on WhatsApp instead, and they'll join when they open it.</p></section>`;
+    const draw=()=>{const q=$('q').value.trim().toLowerCase(),list=L.players.filter(p=>p.name.toLowerCase().includes(q));
+      $('plist').innerHTML=list.length?list.map(p=>`<button class="pl" data-id="${esc(p.id)}">${esc(p.name)}<span>${esc(rec(p))}</span></button>`).join(''):`<p class="empty">No players match.</p>`};
+    draw();$('q').addEventListener('input',draw);$('back').onclick=()=>renderLobby();
+    $('plist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const p=L.players.find(x=>x.id===b.dataset.id);
+      if(L.sent.some(s=>s.opponent_id===p.id))return toast(`You already have a challenge waiting on ${p.name}`);startGame({kind:'challenge',opp:{id:p.id,name:p.name}})};
+    return}
+  const nm=id=>id===me.id?'You':'';
+  lobbyEl.innerHTML=`
+  <section class="card hero"><div class="top"><h2>${esc(me.name)}</h2><button class="link" id="out">Sign out</button></div>
+    <div class="stats"><div><b>${me.wins}</b><span>Wins</span></div><div><b>${me.losses}</b><span>Losses</span></div><div><b>${pct(me.goals,me.shots)}</b><span>Shooting</span></div><div><b>${me.streak}</b><span>Streak</span></div></div>
+    <button class="btn" id="pick">Challenge a player</button><button class="btn wa" id="open">Open challenge on WhatsApp</button><button class="btn ghost" id="warm">Warm up</button></section>
+  ${L.inbox.length?`<section class="card"><h3>Your turn</h3>${L.inbox.map(m=>`<div class="item"><div><b>${esc(m.from_name)}</b><span>scored ${m.score} of 5 · ${ago(m.created_at)}</span></div><button class="sm" data-play="${esc(m.id)}">Shoot</button></div>`).join('')}</section>`:''}
+  ${L.sent.length?`<section class="card"><h3>Waiting on</h3>${L.sent.map(m=>`<div class="item"><div><b>${m.opponent_name?esc(m.opponent_name):'Open challenge'}</b><span>you scored ${m.score} · ${ago(m.created_at)}</span></div>${m.opponent_name?'':`<a class="sm" style="display:grid;place-items:center;text-decoration:none;background:#25d366;color:#05301a" target="_blank" rel="noopener" href="${esc(wa(`🏒 I put up ${m.score}/5 on Stu Money. Can you beat it? ${base()}#m-${m.id}`))}">Send</a>`}<button class="sm ghost" data-cancel="${esc(m.id)}">Cancel</button></div>`).join('')}</section>`:''}
+  <section class="card"><h3>Recent games</h3>${L.recent.length?L.recent.map(m=>{const iC=m.challenger_id===me.id,mine=goalsOf(iC?m.challenger_shots:m.opponent_shots),th=goalsOf(iC?m.opponent_shots:m.challenger_shots),r=m.winner_id===me.id?'W':m.winner_id?'L':'T';
+      return `<div class="item"><div class="res ${r}">${r}</div><div><b>${mine}–${th} vs ${esc(iC?m.opponent_name:m.challenger_name)}</b><span>${ago(m.finished_at)}</span></div></div>`}).join(''):`<p class="empty">No games yet. Challenge someone, or answer Stu.</p>`}</section>
+  <section class="card"><h3>Leaderboard</h3>${L.leaderboard.length?`<table class="lb"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>Shooting</th></tr></thead><tbody>${L.leaderboard.map((p,i)=>`<tr class="${p.id===me.id?'me':''}"><td>${i+1}</td><td>${esc(p.name)}</td><td>${esc(rec(p))}</td><td>${pct(p.goals,p.shots)}</td></tr>`).join('')}</tbody></table>`:`<p class="empty">Nobody on the board yet.</p>`}</section>`;
+  $('out').onclick=signOut;$('pick').onclick=()=>renderLobby(true);$('open').onclick=()=>startGame({kind:'open'});$('warm').onclick=()=>startGame({kind:'practice'});
+  lobbyEl.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const m=L.inbox.find(x=>x.id===b.dataset.play);startGame({kind:'respond',match:{id:m.id,from_id:m.from_id,from_name:m.from_name,score:m.score}},true)});
+  lobbyEl.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('cancel',{p_token:token,p_id:b.dataset.cancel});toast('Challenge cancelled');toLobby()}catch(x){toast(x.message);b.disabled=false}});
+}
+async function openMatch(id){
+  let m;try{m=await rpc('get_match',{p_token:token,p_id:id})}catch(x){toast(x.message);return renderLobby()}
+  clearHash();
+  if(m.playable)return startGame({kind:'respond',match:{id:m.id,from_id:m.challenger_id,from_name:m.challenger_name,score:m.score}},true);
+  if(m.mine&&m.status==='pending')toast('That\'s your challenge. Waiting for someone to take it.');
+  else if(m.status==='done')toast(`${m.challenger_name} ${goalsOf(m.challenger_shots)}–${goalsOf(m.opponent_shots)} ${m.opponent_name}. Already played.`);
+  else toast('This challenge is for someone else.');
+  renderLobby();
+}
+function clearHash(){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+
+/* ---------- game flow ---------- */
+const spans=(arr,cur)=>{let h='';for(let i=0;i<5;i++){const v=arr[i];h+=`<span class="dot${v===true?' g':v===false?' m':''}${i===cur?' now':''}">${v===true?'✓':v===false?'×':''}</span>`}return h};
+const dl=arr=>`<div class="dots lt">${spans(arr,-1)}</div>`;
+function dots(){dotsEl.innerHTML=spans(shots,mode==='play'&&!shot?shots.length:-1)}
+const vs=(a,aa,b,ba)=>{const sa=goalsOf(aa),sb=goalsOf(ba);return `<div class="vs"><div class="row${sa>sb?' win':''}"><span>${esc(a)}</span>${dl(toArr(aa))}<b>${sa}</b></div><div class="row${sb>sa?' win':''}"><span>${esc(b)}</span>${dl(toArr(ba))}<b>${sb}</b></div></div>`};
+function startGame(g,intro){
+  game=g;show('game');shots=[];shot=null;msg=null;dots();
+  const sub={practice:'Warm up · nothing counts',open:'Open challenge',challenge:`vs ${g.opp&&g.opp.name}`,respond:`Beat ${g.match&&g.match.score} to win`}[g.kind];
+  whoEl.textContent=sub;
+  if(intro){mode='idle';panel.hidden=false;panel.innerHTML=`<h2>${esc(g.match.from_name)} scored ${g.match.score} of 5</h2><p>Score more to win. Same score is a tie.</p><button class="btn" id="go">Take my shots</button><button class="btn ghost" id="lb">Back to lobby</button>`;
+    $('go').onclick=()=>{panel.hidden=true;mode='play';dots()};$('lb').onclick=()=>toLobby()}
+  else{panel.hidden=true;mode='play';dots()}
+}
+async function finish(){
+  const mine=shots.slice(),ms=goalsOf(bits(mine)),g=game;panel.hidden=false;dots();
+  const back='<button class="btn ghost" id="lb">Back to lobby</button>';
+  const bindBack=()=>{const b=$('lb');if(b)b.onclick=()=>toLobby()};
+  if(g.kind==='practice'){panel.innerHTML=`<h2>${ms} of 5</h2><p>Warm-up only. Nothing was saved.</p><button class="btn" id="again">Shoot again</button>${back}`;$('again').onclick=()=>startGame(g);return bindBack()}
+  panel.innerHTML=`<h2>${ms} of 5</h2><p>Saving…</p>`;
+  try{
+    if(g.kind==='challenge'||g.kind==='open'){
+      const r=await rpc('challenge',{p_token:token,p_opponent:g.kind==='open'?null:g.opp.id,p_shots:bits(mine)}),link=`${base()}#m-${r.id}`;
+      const text=g.kind==='open'?`🏒 I scored ${ms}/5 on Stu Money. Think you can beat it? ${link}`:`🏒 ${ms}/5 on Stu Money. Your move, ${g.opp.name}: ${link}`;
+      panel.innerHTML=`<h2>${g.kind==='open'?`${ms} goals. Now send it.`:`Challenge sent to ${esc(g.opp.name)}`}</h2><p>${g.kind==='open'?'Whoever opens the link first and beats '+ms+' wins it.':`It's in their lobby. They need more than ${ms} to beat you. Give them a nudge:`}</p>
+        <a class="btn wa" target="_blank" rel="noopener" href="${esc(wa(text))}">${g.kind==='open'?'Send on WhatsApp':'Nudge on WhatsApp'}</a><button class="btn ghost" id="cp" data-l="${esc(link)}">Copy link</button>${back}`;
+      $('cp').onclick=async e=>{try{await navigator.clipboard.writeText(e.target.dataset.l);e.target.textContent='Link copied'}catch(x){e.target.textContent=e.target.dataset.l}};
+    }else{
+      const r=await rpc('play',{p_token:token,p_id:g.match.id,p_shots:bits(mine)}),a=goalsOf(r.challenger_shots);
+      const head=r.winner_id===r.challenger_id?`${g.match.from_name} wins ${a}–${ms}`:r.winner_id?`You win ${ms}–${a}!`:`Tied ${ms}–${a}`;
+      const text=r.winner_id===r.challenger_id?`🏒 You got me ${a}–${ms} on Stu Money. Rematch coming.`:r.winner_id?`🏒 Beat your ${a} with ${ms} on Stu Money. ${base()}`:`🏒 We tied ${ms}–${a} on Stu Money. Rematch? ${base()}`;
+      whoEl.textContent=head;
+      panel.innerHTML=`<h2>${esc(head)}</h2>${vs(g.match.from_name,r.challenger_shots,'You',r.opponent_shots)}<button class="btn" id="re">Rematch ${esc(g.match.from_name)}</button><a class="btn wa" target="_blank" rel="noopener" href="${esc(wa(text))}">Tell them on WhatsApp</a>${back}`;
+      $('re').onclick=async()=>{try{L=await rpc('lobby',{p_token:token})}catch(x){}if(L&&L.sent.some(s=>s.opponent_id===g.match.from_id))return toast('You already have a challenge waiting on them');startGame({kind:'challenge',opp:{id:g.match.from_id,name:g.match.from_name}})};
+    }
+  }catch(x){panel.innerHTML=`<h2>${ms} of 5</h2><p class="err">${esc(x.message)}</p><button class="btn" id="retry">Try saving again</button>${back}`;$('retry').onclick=()=>{shots=mine;finish()}}
+  bindBack();
+}
+
+/* ---------- the rink (game engine) ---------- */
+const W=400,H=600,GL=150,GX=200,GW=150,GHS=81,PX=200,PY=520;
+let k=1,mode='idle',shots=[],shot=null,drag=null,msg=null,ripple=0,flash=0;
+const G={x:GX,lean:0};
+const scratches=Array.from({length:26},()=>[Math.random()*W,170+Math.random()*420,20+Math.random()*60,Math.random()*.6-.3]);
+const IMG={c:new Image(),l:new Image(),r:new Image()};IMG.c.src='img/stu-front.webp';IMG.l.src='img/stu-left.webp';IMG.r.src='img/stu-right.webp';
+const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));k=cv.width/W});ro.observe(cv);
+let ac=null;
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){}}
+function tone(f,type,dur,vol,f2){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+function sfx(n){if(n==='horn'){tone(196,'sawtooth',1.2,.08);tone(247,'sawtooth',1.2,.06)}else if(n==='ding')tone(1500,'triangle',.8,.15);else if(n==='slap')tone(320,'square',.06,.08,90);else tone(120,'square',.14,.1,50)}
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+function aim(d){const dx=d.x-d.sx,dy=d.y-d.sy;if(dy>-25)return null;const L2=Math.hypot(dx,dy);return{tx:PX+dx*((PY-GL)/-dy),h:Math.max(0,(L2-50)/250*100),L:L2}}
+cv.addEventListener('pointerdown',e=>{if(mode!=='play'||shot)return;audio();try{cv.setPointerCapture(e.pointerId)}catch(x){}const p=pt(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y,t:performance.now()}});
+cv.addEventListener('pointermove',e=>{if(drag){const p=pt(e);drag.x=p.x;drag.y=p.y}});
+cv.addEventListener('pointerup',e=>{if(!drag)return;const p=pt(e);drag.x=p.x;drag.y=p.y;const d=drag;drag=null;const a=aim(d);if(!a)return;const dt=Math.max(60,performance.now()-d.t),s=Math.min(3,Math.max(.3,a.L/dt));fire(a.tx,a.h,Math.min(650,Math.max(250,720-s*170)))});
+cv.addEventListener('pointercancel',()=>{drag=null});
+function fire(tx,h,T){const n=shots.length;sfx('slap');shot={tx,h,T,t:0,react:170-n*12+Math.random()*60,vmax:.30+n*.035,fake:Math.random()<.12,res:null,after:0,bx:0,by:0}}
+function resolve(){
+  const s=shot,off=s.tx-GX,h=s.h;let r;
+  const post=(Math.abs(Math.abs(off)-GW/2)<4&&h<94)||(Math.abs(h-90)<4&&Math.abs(off)<GW/2+4);
+  if(post)r='post';else if(Math.abs(off)>GW/2)r='wide';else if(h>90)r='over';
+  else{const reach=30-(h>60&&Math.abs(off)>45?7:0)+(h<25?4:0);r=Math.abs(G.x-s.tx)<reach?'save':'goal'}
+  s.res=r;shots.push(r==='goal');
+  msg={text:{goal:'GOAL!',save:'Stu saves!',wide:'Wide',over:'Over the bar',post:'Off the post!'}[r],t:0,good:r==='goal'};
+  if(r==='goal'){ripple=1;flash=1000;sfx('horn')}else if(r==='post')sfx('ding');else if(r==='save')sfx('thud');
+  if(r==='save'){s.bx=(Math.random()<.5?-1:1)*(.1+Math.random()*.12);s.by=.32}
+  if(r==='post'){s.bx=off>0?.22:-.22;s.by=.3}
+  dots();
+}
+function next(){shot=null;msg=null;if(shots.length>=5){mode='done';setTimeout(finish,200)}else dots()}
+function update(dt,now){
+  let target=GX,vmax=.06;
+  if(shot&&!shot.res){shot.t+=dt;
+    if(shot.t<shot.react){target=G.x;vmax=0}
+    else if(shot.fake&&shot.t<shot.react+140){target=G.x+(G.x<shot.tx?-60:60);vmax=shot.vmax}
+    else{target=Math.min(262,Math.max(138,shot.tx));vmax=shot.vmax}}
+  else if(drag){const a=aim(drag);target=a?GX+(Math.min(270,Math.max(130,a.tx))-GX)*.45:GX;vmax=.07}
+  else if(!shot)target=GX+Math.sin(now/650)*28;
+  const step=vmax*dt,dx=target-G.x;G.x+=Math.abs(dx)<step?dx:Math.sign(dx)*step;
+  const want=(shot&&!shot.res&&vmax>.1)?Math.max(-1,Math.min(1,dx/35)):(shot&&shot.res==='save'?G.lean:0);
+  G.lean+=(want-G.lean)*Math.min(1,dt/80);
+  if(shot&&!shot.res&&shot.t>=shot.T)resolve();
+  else if(shot&&shot.res){shot.after+=dt;if(shot.after>1150)next()}
+  if(msg)msg.t+=dt;
+  ripple*=Math.pow(.996,dt);flash=Math.max(0,flash-dt);
+}
+function puck(){
+  if(!shot)return{x:PX,y:PY,s:1,sx:PX,sy:PY};
+  const ex=shot.tx,ey=GL-shot.h*.9,lin=p=>({x:PX+(ex-PX)*p,y:PY+(ey-PY)*p,s:Math.max(.3,1-.5*p),sx:PX+(ex-PX)*p,sy:PY+(GL-PY)*p});
+  if(!shot.res)return lin(shot.t/shot.T);
+  const a=shot.after;
+  if(shot.res==='goal')return{x:ex,y:ey-Math.min(10,a*.03),s:.5,sx:ex,sy:GL-8};
+  if(shot.res==='save'||shot.res==='post'){const x=ex+shot.bx*a,y=ey+shot.by*a;return{x,y,s:.5+Math.min(.4,a/1500),sx:x,sy:Math.max(GL,y+shot.h*.9*Math.max(0,1-a/300))}}
+  return lin(1+a/shot.T);
+}
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function drawRink(now){
+  const g=ctx.createLinearGradient(0,40,0,H);g.addColorStop(0,'#dbe7f1');g.addColorStop(.3,'#f5faff');g.addColorStop(1,'#e4eef7');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0038b8';ctx.fillRect(0,0,W,40);ctx.fillStyle='#fff';ctx.fillRect(0,34,W,6);
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='800 17px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('ISRAEL ICE HOCKEY',GX,18);ctx.globalAlpha=.55;ctx.fillText('STU MONEY',58,18);ctx.fillText('STU MONEY',342,18);ctx.globalAlpha=1;
+  if(flash>0){const a=Math.min(1,flash/300)*(.6+.4*Math.sin(now/60));const rg=ctx.createRadialGradient(GX,18,2,GX,18,60);rg.addColorStop(0,`rgba(255,60,50,${a})`);rg.addColorStop(1,'rgba(255,60,50,0)');ctx.fillStyle=rg;ctx.fillRect(GX-60,0,120,40)}
+  ctx.strokeStyle='rgba(120,150,180,.18)';ctx.lineWidth=1;
+  for(const[x,y,l,a]of scratches){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+l,y+l*a);ctx.stroke()}
+  ctx.strokeStyle='rgba(214,40,40,.55)';ctx.lineWidth=3;
+  for(const cx of[60,340]){ctx.beginPath();ctx.ellipse(cx,330,52,30,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(214,40,40,.6)';ctx.beginPath();ctx.ellipse(cx,330,6,4,0,0,Math.PI*2);ctx.fill()}
+  ctx.fillStyle='rgba(0,56,184,.8)';ctx.fillRect(0,572,W,9);
+  ctx.fillStyle='#d62828';ctx.fillRect(0,GL-1,W,3);
+  ctx.fillStyle='rgba(80,150,230,.28)';ctx.beginPath();ctx.ellipse(GX,GL,72,36,0,0,Math.PI);ctx.fill();
+  ctx.strokeStyle='#d62828';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(GX,GL,72,36,0,0,Math.PI);ctx.stroke();
+}
+function drawGoal(now){
+  const L0=GX-GW/2,R=GX+GW/2,T=GL-GHS,bL=GX-58,bR=GX+58,bB=GL-22,ox=Math.sin(now*.035)*ripple*5;
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(L0,T,GW,GHS);
+  ctx.save();ctx.beginPath();ctx.rect(L0,T,GW,GHS);ctx.clip();
+  ctx.strokeStyle='rgba(80,100,135,.4)';ctx.lineWidth=1;
+  for(let x=L0+4;x<R;x+=9){ctx.beginPath();ctx.moveTo(x+ox,T);ctx.lineTo(x-ox,GL);ctx.stroke()}
+  for(let y=T+5;y<GL;y+=8){ctx.beginPath();ctx.moveTo(L0,y+ox*.5);ctx.lineTo(R,y-ox*.5);ctx.stroke()}
+  ctx.restore();
+  ctx.strokeStyle='#a8181d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(L0,GL);ctx.lineTo(bL,bB);ctx.lineTo(bR,bB);ctx.lineTo(R,GL);ctx.stroke();
+  ctx.strokeStyle='#e0262b';ctx.lineWidth=6;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(L0,GL+1);ctx.lineTo(L0,T);ctx.lineTo(R,T);ctx.lineTo(R,GL+1);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(L0-1.5,GL);ctx.lineTo(L0-1.5,T-1.5);ctx.lineTo(R-1.5,T-1.5);ctx.stroke();
+}
+function drawGoalie(){
+  const x=G.x,y=GL+2,l=G.lean,im=Math.abs(l)>.25?(l>0?IMG.r:IMG.l):IMG.c;
+  const h=124,w=im.naturalWidth?h*im.naturalWidth/im.naturalHeight:70;
+  ctx.fillStyle='rgba(20,40,80,.2)';ctx.beginPath();ctx.ellipse(x+l*30,y,32+Math.abs(l)*22,7,0,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.translate(x,y);ctx.rotate(l*.62);
+  if(im.complete&&im.naturalWidth)ctx.drawImage(im,-w/2,-h,w,h);
+  ctx.restore();
+}
+function drawPuck(p){
+  ctx.fillStyle='rgba(10,20,40,.22)';ctx.beginPath();ctx.ellipse(p.sx,p.sy+3*p.s,13*p.s,4.5*p.s,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(p.x,p.y+2*p.s,11*p.s,5*p.s,0,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(p.x-11*p.s,p.y-2*p.s,22*p.s,4*p.s);
+  ctx.fillStyle='#3a3a40';ctx.beginPath();ctx.ellipse(p.x,p.y-2*p.s,11*p.s,5*p.s,0,0,Math.PI*2);ctx.fill();
+}
+function draw(now){
+  ctx.setTransform(k,0,0,k,0,0);
+  drawRink(now);drawGoal(now);
+  const p=puck(),behind=shot&&['goal','wide','over'].includes(shot.res);
+  if(behind)drawPuck(p);
+  drawGoalie();
+  if(!behind)drawPuck(p);
+  if(mode==='play'&&!shot){
+    ctx.strokeStyle='#5b3a1e';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(PX-40,PY+22);ctx.lineTo(PX-16,PY+8);ctx.stroke();
+    if(drag){const a=aim(drag);
+      if(a){const ex=a.tx,ey=GL-a.h*.9,bad=Math.abs(ex-GX)>GW/2||a.h>90;
+        ctx.strokeStyle=bad?'rgba(224,38,43,.85)':'rgba(0,56,184,.8)';ctx.lineWidth=2.5;ctx.setLineDash([6,7]);ctx.beginPath();ctx.moveTo(PX,PY);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
+        ctx.lineWidth=3;ctx.beginPath();ctx.arc(ex,ey,10,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(ex-15,ey);ctx.lineTo(ex+15,ey);ctx.moveTo(ex,ey-15);ctx.lineTo(ex,ey+15);ctx.stroke()}}
+    else{const b=Math.sin(now/260)*6;ctx.fillStyle='rgba(0,56,184,.85)';ctx.font='700 20px Barlow,sans-serif';ctx.textAlign='center';ctx.fillText('Swipe up to shoot',PX,PY-62+b);
+      ctx.beginPath();ctx.moveTo(PX,PY-48+b);ctx.lineTo(PX-9,PY-34+b);ctx.lineTo(PX+9,PY-34+b);ctx.closePath();ctx.fill()}
+  }
+  if(msg){const s=Math.min(1,msg.t/160),a=msg.t>850?Math.max(0,1-(msg.t-850)/300):1;
+    ctx.save();ctx.globalAlpha=a;ctx.translate(W/2,300);ctx.scale(.6+.4*s,.6+.4*s);ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=`800 ${msg.good?84:56}px "Barlow Condensed",sans-serif`;ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.strokeText(msg.text,0,0);
+    ctx.fillStyle=msg.good?'#e0262b':'#0b1a3a';ctx.fillText(msg.text,0,0);ctx.restore()}
+}
+let last=performance.now();
+function frame(now){const dt=Math.min(50,now-last);last=now;if(view==='game'){update(dt,now);draw(now)}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- start ---------- */
+$('demo').hidden=LIVE;
+const hm=location.hash.match(/^#m-([0-9a-fA-F-]{8,40})$/);if(hm)pendingMatch=hm[1];
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#m-([0-9a-fA-F-]{8,40})$/);if(!m)return;if(token&&L)openMatch(m[1]);else pendingMatch=m[1]});
+if(token)toLobby().then(()=>{if(view!=='lobby'&&view!=='game')showAuth()});
+else showAuth(pendingMatch?'Someone challenged you to beat their score on Stu Money. Type your name and a 4-digit PIN to take the shots. First time? That creates your player.':undefined);
+}
+</script>
+</body></html>
