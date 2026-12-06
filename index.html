@@ -249,7 +249,7 @@ const dl=arr=>`<div class="dots lt">${spans(arr,-1)}</div>`;
 function dots(){dotsEl.innerHTML=spans(shots,mode==='play'&&!shot?shots.length:-1)}
 const vs=(a,aa,b,ba)=>{const sa=goalsOf(aa),sb=goalsOf(ba);return `<div class="vs"><div class="row${sa>sb?' win':''}"><span>${esc(a)}</span>${dl(toArr(aa))}<b>${sa}</b></div><div class="row${sb>sa?' win':''}"><span>${esc(b)}</span>${dl(toArr(ba))}<b>${sb}</b></div></div>`};
 function startGame(g,intro){
-  game=g;show('game');shots=[];shot=null;msg=null;dots();
+  game=g;show('game');shots=[];shot=null;msg=null;dots();say('pre');
   const sub={practice:'Warm up · nothing counts',open:'Open challenge',challenge:`vs ${g.opp&&g.opp.name}`,respond:`Beat ${g.match&&g.match.score} to win`}[g.kind];
   whoEl.textContent=sub;
   if(intro){mode='idle';panel.hidden=false;panel.innerHTML=`<h2>${esc(g.match.from_name)} scored ${g.match.score} of 5</h2><p>Score more to win. Same score is a tie.</p><button class="btn" id="go">Take my shots</button><button class="btn ghost" id="lb">Back to lobby</button>`;
@@ -285,6 +285,12 @@ async function finish(){
 const W=400,H=600,GL=150,GX=200,GW=150,GHS=81,PX=200,PY=520;
 let k=1,mode='idle',shots=[],shot=null,drag=null,msg=null,ripple=0,flash=0;
 const G={x:GX,lean:0};
+const CH={pre:['STU: Bring extra pucks, bud. You\'ll need \'em.','STU: My grandma shoots harder than you.','STU: Is that a shot or a pass to me?','STU: Wake me up when you score.','STU: You\'ve got hands like a stop sign.','STU: I\'ve faced tougher shots at a carnival.','STU: Go ahead, pick a corner. Any corner.','STU: I play in clogs and I\'m still better than you.'],
+save:['STU: Get that weak stuff outta here!','STU: Not in my house!','STU: Thanks for the souvenir.','STU: Stu Money says NO.','STU: Too easy. Ducks don\'t lie.'],
+goal:['STU: Lucky bounce. Do it again, I dare you.','STU: I let you have that one.','STU: The sun was in my eyes. Indoors.','STU: Okay, okay. Don\'t get used to it.'],
+miss:['STU: You missed the whole net, buddy.','STU: Boards say thanks for the visit.','STU: Hit the net at least once, please.']};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let chirp=pick(CH.pre),chirpT=999;function say(k){chirp=pick(CH[k]);chirpT=0}
 const scratches=Array.from({length:26},()=>[Math.random()*W,170+Math.random()*420,20+Math.random()*60,Math.random()*.6-.3]);
 const IMG={c:new Image(),l:new Image(),r:new Image()};IMG.c.src='img/stu-front.webp';IMG.l.src='img/stu-left.webp';IMG.r.src='img/stu-right.webp';
 const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));k=cv.width/W});ro.observe(cv);
@@ -306,12 +312,13 @@ function resolve(){
   else{const reach=30-(h>60&&Math.abs(off)>45?7:0)+(h<25?4:0);r=Math.abs(G.x-s.tx)<reach?'save':'goal'}
   s.res=r;shots.push(r==='goal');
   msg={text:{goal:'GOAL!',save:'Stu saves!',wide:'Wide',over:'Over the bar',post:'Off the post!'}[r],t:0,good:r==='goal'};
+  say(r==='goal'?'goal':r==='save'?'save':'miss');
   if(r==='goal'){ripple=1;flash=1000;sfx('horn')}else if(r==='post')sfx('ding');else if(r==='save')sfx('thud');
   if(r==='save'){s.bx=(Math.random()<.5?-1:1)*(.1+Math.random()*.12);s.by=.32}
   if(r==='post'){s.bx=off>0?.22:-.22;s.by=.3}
   dots();
 }
-function next(){shot=null;msg=null;if(shots.length>=5){mode='done';setTimeout(finish,200)}else dots()}
+function next(){shot=null;msg=null;if(shots.length<5)say('pre');if(shots.length>=5){mode='done';setTimeout(finish,200)}else dots()}
 function update(dt,now){
   let target=GX,vmax=.06;
   if(shot&&!shot.res){shot.t+=dt;
@@ -326,6 +333,7 @@ function update(dt,now){
   if(shot&&!shot.res&&shot.t>=shot.T)resolve();
   else if(shot&&shot.res){shot.after+=dt;if(shot.after>1150)next()}
   if(msg)msg.t+=dt;
+  chirpT+=dt;
   ripple*=Math.pow(.996,dt);flash=Math.max(0,flash-dt);
 }
 function puck(){
@@ -342,8 +350,9 @@ function drawRink(now){
   const g=ctx.createLinearGradient(0,40,0,H);g.addColorStop(0,'#dbe7f1');g.addColorStop(.3,'#f5faff');g.addColorStop(1,'#e4eef7');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#0038b8';ctx.fillRect(0,0,W,40);ctx.fillStyle='#fff';ctx.fillRect(0,34,W,6);
-  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='800 17px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText('ISRAEL ICE HOCKEY',GX,18);ctx.globalAlpha=.55;ctx.fillText('STU MONEY',58,18);ctx.fillText('STU MONEY',342,18);ctx.globalAlpha=1;
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+  let fs=19;ctx.font=`800 ${fs}px "Barlow Condensed",sans-serif`;while(ctx.measureText(chirp).width>370&&fs>12){fs--;ctx.font=`800 ${fs}px "Barlow Condensed",sans-serif`}
+  ctx.globalAlpha=Math.min(1,chirpT/250);ctx.fillText(chirp,GX,18);ctx.globalAlpha=1;
   if(flash>0){const a=Math.min(1,flash/300)*(.6+.4*Math.sin(now/60));const rg=ctx.createRadialGradient(GX,18,2,GX,18,60);rg.addColorStop(0,`rgba(255,60,50,${a})`);rg.addColorStop(1,'rgba(255,60,50,0)');ctx.fillStyle=rg;ctx.fillRect(GX-60,0,120,40)}
   ctx.strokeStyle='rgba(120,150,180,.18)';ctx.lineWidth=1;
   for(const[x,y,l,a]of scratches){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+l,y+l*a);ctx.stroke()}
