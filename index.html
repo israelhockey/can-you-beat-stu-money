@@ -288,9 +288,10 @@ const G={x:GX,lean:0};
 const CH={pre:['STU: Bring extra pucks, bud. You\'ll need \'em.','STU: My grandma shoots harder than you.','STU: Is that a shot or a pass to me?','STU: Wake me up when you score.','STU: You\'ve got hands like a stop sign.','STU: I\'ve faced tougher shots at a carnival.','STU: Go ahead, pick a corner. Any corner.','STU: I play in clogs and I\'m still better than you.'],
 save:['STU: Get that weak stuff outta here!','STU: Not in my house!','STU: Thanks for the souvenir.','STU: Stu Money says NO.','STU: Too easy. Ducks don\'t lie.'],
 goal:['STU: Lucky bounce. Do it again, I dare you.','STU: I let you have that one.','STU: The sun was in my eyes. Indoors.','STU: Okay, okay. Don\'t get used to it.'],
+dist:['STU: Hold on, fixing my headband...','STU: One sec, my fanny pack is open.','STU: Is that a duck in the stands?','STU: Hang on, my clog fell off.','STU: Yawn. Wake me when you shoot.'],
 miss:['STU: You missed the whole net, buddy.','STU: Boards say thanks for the visit.','STU: Hit the net at least once, please.']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-let chirp=pick(CH.pre),chirpT=999;function say(k){chirp=pick(CH[k]);chirpT=0}
+let chirp=pick(CH.pre),chirpT=999;function say(k){if(k==='pre'){newMode();if(gm.k==='dist')k='dist'}chirp=pick(CH[k]);chirpT=0}
 const scratches=Array.from({length:26},()=>[Math.random()*W,170+Math.random()*420,20+Math.random()*60,Math.random()*.6-.3]);
 const IMG={c:new Image(),l:new Image(),r:new Image()};IMG.c.src='img/stu-front.webp';IMG.l.src='img/stu-left.webp';IMG.r.src='img/stu-right.webp';
 const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));k=cv.width/W});ro.observe(cv);
@@ -302,14 +303,20 @@ const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.wi
 function aim(d){const dx=d.x-d.sx,dy=d.y-d.sy;if(dy>-25)return null;const L2=Math.hypot(dx,dy);return{tx:PX+dx*((PY-GL)/-dy),h:Math.max(0,(L2-50)/250*100),L:L2}}
 cv.addEventListener('pointerdown',e=>{if(mode!=='play'||shot)return;audio();try{cv.setPointerCapture(e.pointerId)}catch(x){}const p=pt(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y,t:performance.now()}});
 cv.addEventListener('pointermove',e=>{if(drag){const p=pt(e);drag.x=p.x;drag.y=p.y}});
-cv.addEventListener('pointerup',e=>{if(!drag)return;const p=pt(e);drag.x=p.x;drag.y=p.y;const d=drag;drag=null;const a=aim(d);if(!a)return;const dt=Math.max(60,performance.now()-d.t),s=Math.min(3,Math.max(.3,a.L/dt));fire(a.tx,a.h,Math.min(650,Math.max(250,720-s*170)))});
+cv.addEventListener('pointerup',e=>{if(!drag)return;const p=pt(e);drag.x=p.x;drag.y=p.y;const d=drag;drag=null;const a=aim(d);if(!a)return;const dt=Math.max(60,performance.now()-d.t),s=Math.min(3,Math.max(.3,a.L/dt));fire(a.tx,a.h,Math.min(520,Math.max(260,580-s*300)))});
 cv.addEventListener('pointercancel',()=>{drag=null});
-function fire(tx,h,T){const n=shots.length;sfx('slap');shot={tx,h,T,t:0,react:170-n*12+Math.random()*60,vmax:.30+n*.035,fake:Math.random()<.12,res:null,after:0,bx:0,by:0}}
+let gm=null;
+function newMode(){const r=Math.random(),n=shots.length;
+  if(r<.25)gm={k:'dist',react:300+Math.random()*150,vmax:.14,fake:false,reach:23,drift:0};
+  else if(r<.45)gm={k:'fake',react:170+Math.random()*80,vmax:.19,fake:true,reach:24,drift:.12};
+  else gm={k:'sharp',react:210+Math.random()*90,vmax:.16+n*.008,fake:false,reach:22,drift:.12};
+  return gm}
+function fire(tx,h,T){if(!gm)newMode();sfx('slap');shot={tx,h,T,t:0,react:gm.react,vmax:gm.vmax,fake:gm.fake,reach:gm.reach,res:null,after:0,bx:0,by:0}}
 function resolve(){
   const s=shot,off=s.tx-GX,h=s.h;let r;
   const post=(Math.abs(Math.abs(off)-GW/2)<4&&h<94)||(Math.abs(h-90)<4&&Math.abs(off)<GW/2+4);
   if(post)r='post';else if(Math.abs(off)>GW/2)r='wide';else if(h>90)r='over';
-  else{const reach=30-(h>60&&Math.abs(off)>45?7:0)+(h<25?4:0);r=Math.abs(G.x-s.tx)<reach?'save':'goal'}
+  else{const reach=s.reach-(h>60&&Math.abs(off)>45?7:0)+(h<25?4:0);r=Math.abs(G.x-s.tx)<reach?'save':'goal'}
   s.res=r;shots.push(r==='goal');
   msg={text:{goal:'GOAL!',save:'Stu saves!',wide:'Wide',over:'Over the bar',post:'Off the post!'}[r],t:0,good:r==='goal'};
   say(r==='goal'?'goal':r==='save'?'save':'miss');
@@ -325,7 +332,7 @@ function update(dt,now){
     if(shot.t<shot.react){target=G.x;vmax=0}
     else if(shot.fake&&shot.t<shot.react+140){target=G.x+(G.x<shot.tx?-60:60);vmax=shot.vmax}
     else{target=Math.min(262,Math.max(138,shot.tx));vmax=shot.vmax}}
-  else if(drag){const a=aim(drag);target=a?GX+(Math.min(270,Math.max(130,a.tx))-GX)*.45:GX;vmax=.07}
+  else if(drag){const a=aim(drag);target=a?GX+(Math.min(270,Math.max(130,a.tx))-GX)*(gm?gm.drift:.2):GX;vmax=gm&&gm.k==='dist'?.03:.06}
   else if(!shot)target=GX+Math.sin(now/650)*28;
   const step=vmax*dt,dx=target-G.x;G.x+=Math.abs(dx)<step?dx:Math.sign(dx)*step;
   const want=(shot&&!shot.res&&vmax>.1)?Math.max(-1,Math.min(1,dx/35)):(shot&&shot.res==='save'?G.lean:0);
